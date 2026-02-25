@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Offline Country Gallery</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { 
+            background-color: #dee2e6; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        /* Main Outer Rectangle */
+        .outer-container {
+            width: 550px;
+            background: #ffffff;
+            padding: 25px;
+            border: 2px solid #343a40;
+            border-radius: 10px;
+            
+        }
+
+        /* Search Area Box */
+        .search-box {
+          
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 5px;
+            background: #f8f9fa;
+        }
+
+        /* Gallery Rectangle (Inner) */
+        .gallery-rect {
+            border: 2px solid #343a40;
+            padding: 20px;
+            position: relative;
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Offline Image Box */
+        .flag-box {
+            width: 280px;
+            height: 180px;
+
+            background: #eee;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+            overflow: hidden;
+        }
+
+        .flag-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: cover;
+        }
+
+        /* Info Box (Country & Capital) */
+        .info-box {
+            border: 2px solid #343a40;
+            padding: 10px 30px;
+            text-align: center;
+            background: #fff;
+            min-width: 200px;
+        }
+
+        .c-name { font-weight: bold; font-size: 1.2rem; display: block; text-transform: uppercase; }
+        .c-capital { font-size: 0.9rem; color: #555; }
+
+        /* Navigation Buttons */
+        .nav-btn-box {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 2px solid #343a40;
+            background: #fff;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+        .nav-btn-box:hover { background: #343a40; color: #fff; }
+        .prev-box { left: 10px; }
+        .next-box { right: 10px; }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="outer-container">
+    <div class="search-box">
+        <div class="input-group">
+            <input type="text" id="searchInput" class="form-control border-dark" placeholder="Search country...">
+            <button class="btn btn-dark" onclick="searchCountry()">Search</button>
+            <button class="btn btn-outline-dark" onclick="resetGallery()">Reset</button>
+        </div>
+    </div>
+
+    <div class="gallery-rect">
+        <div id="prevBtn" class="nav-btn-box prev-box" onclick="changeCountry(-1)">❮</div>
+        
+        <div class="flag-box">
+            <img id="flag" src="" alt="Flag" class="flag-img">
+        </div>
+
+        <div class="info-box">
+            <span id="countryName" class="c-name">---</span>
+            <span id="countryCapital" class="c-capital">---</span>
+        </div>
+
+        <div id="nextBtn" class="nav-btn-box next-box" onclick="changeCountry(1)">❯</div>
+    </div>
+</div>
+
+<script>
+    let countries = [];
+    let currentIndex = 0;
+    const folderPath = "images/"; // Folder kung nasaan ang mga pictures mo
+
+    async function loadData() {
+        try {
+            const response = await fetch('get_countries.php');
+            countries = await response.json();
+            if (countries.length > 0) updateUI();
+        } catch (e) { console.error("Data error"); }
+    }
+
+    function updateUI() {
+        const data = countries[currentIndex];
+        // Dito natin pinagsasama ang folder path at ang filename galing sa database
+        document.getElementById('flag').src = folderPath + data.flag_url;
+        document.getElementById('countryName').textContent = data.name;
+        document.getElementById('countryCapital').textContent = data.capital;
+    }
+
+    function changeCountry(step) {
+        currentIndex = (currentIndex + step + countries.length) % countries.length;
+        updateUI();
+    }
+
+    function searchCountry() {
+        const term = document.getElementById('searchInput').value.toLowerCase().trim();
+        if (term === "") return;
+
+        const found = countries.findIndex(c => c.name.toLowerCase().includes(term));
+        if (found !== -1) {
+            currentIndex = found;
+            updateUI();
+            // Itatago ang navigation boxes
+            document.getElementById('prevBtn').classList.add('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+        } else {
+            alert("Not found!");
+        }
+    }
+
+    function resetGallery() {
+        document.getElementById('searchInput').value = "";
+        document.getElementById('prevBtn').classList.remove('hidden');
+        document.getElementById('nextBtn').classList.remove('hidden');
+        currentIndex = 0;
+        updateUI();
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
